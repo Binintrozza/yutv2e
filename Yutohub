@@ -55,12 +55,10 @@ if getgenv().Premium and script_key then
     Games = {
         ["https://api.luarmor.net/files/v3/loaders/24926e795a0abeb4f7656c3399be63c7.lua"] = {9213039},
         ["https://api.luarmor.net/files/v3/loaders/3da1d1764194726c4a4f579adae74041.lua"] = {368198250},
-        ["https://api.luarmor.net/files/v3/loaders/1956001d1a5dd70997d29d9fa41252fa.lua"] = {117337409758030},
         ["https://api.luarmor.net/files/v3/loaders/7ba3dfd9fc340e516f544e8066394ac3.lua"] = {52278791},
-        ["https://api.luarmor.net/files/v3/loaders/f4d45a5250a31f5eebc7ffec0ce4f66b.lua"] = {305509914},
         ["https://api.luarmor.net/files/v3/loaders/4401c308712b4a2d4590f477f3a65014.lua"] = {928258378},
         ["https://api.luarmor.net/files/v3/loaders/e01556747a3168728037e082970c0248.lua"] = {585080988},
-        ["https://api.luarmor.net/files/v3/loaders/9f03489977cf44e926eb4bd4e2201c34.lua"] = {614697100,35812225,15009415,34644452,16819392,5292947,36029495,34873522,12229756,35757133,35119227,10611639,170628907,361078446,606480807,102072869879193,106198175232796,18923620224,111234014613011},
+        ["https://api.luarmor.net/files/v3/loaders/9f03489977cf44e926eb4bd4e2201c34.lua"] = {614697100,35812225,15009415,34644452,16819392,5292947,36029495,34873522,12229756,35757133,35119227,10611639,170628907,361078446,606480807,102072869879193,106198175232796,18923620224,111234014613011,117337409758030,305509914},
     }
 end
 if getgenv().ExecuteYuto ~= nil then
