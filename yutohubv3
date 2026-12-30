@@ -23,26 +23,47 @@ local function CheckOnline(key)
     local function HubStarted()
         return getgenv().Config ~= nil or (getgenv().FlowAuth ~= nil and getgenv().FLOW_EXECUTION_ID ~= lastRun)
     end
-    script_key = key
-    task.spawn(function()
-        ok, result = pcall(function()
-            return loadstring(game:HttpGet("https://flowauth.net/v1/loaders/yutohub.lua"))(key)
+    local code
+    local started = os.clock()
+    for attempt = 1, 3 do
+        done = false
+        script_key = key
+        task.spawn(function()
+            local reason
+            ok, result, reason = pcall(function()
+                return loadstring(game:HttpGet("https://flowauth.net/v1/loaders/yutohub.lua"))(key)
+            end)
+            if ok and result == nil and type(reason) == "string" then
+                ok, result = false, reason
+            end
+            done = true
+            if not ok and HubStarted() then
+                warn(result)
+            end
         end)
-        done = true
-        if not ok and HubStarted() then
-            warn(result)
+        repeat task.wait() until done or HubStarted()
+        code = done and not ok and string.match(tostring(result), "FlowAuthError:([%w_]+)")
+        if not code and (ok or HubStarted()) then
+            if canSave then
+                pcall(writefile, "Yutohub/Yutokey.txt", key)
+            end
+            return {code = "accepted"}
         end
-    end)
-    repeat task.wait() until done or HubStarted()
-    local code = done and not ok and string.match(tostring(result), "FlowAuthError:([%w_]+)")
-    if not code and (ok or HubStarted()) then
-        if canSave then
-            pcall(writefile, "Yutohub/Yutokey.txt", key)
+        if code or attempt == 3 or os.clock() - started > 30 then
+            break
         end
-        return {code = "accepted"}
+        task.wait(3)
     end
     script_key = givenKey
-    return {code = code or "no_connection"}
+    if code then
+        return {code = code}
+    end
+    result = tostring(result)
+    warn("Yuto Hub: "..result)
+    if string.find(result, "compilation failed") or string.find(result, "unavailable in this executor") then
+        return {code = "incompatible_executor"}
+    end
+    return {code = "not_loaded", reason = string.sub(string.gsub(result, "^FlowAuth runtime ", ""), 1, 52)}
 end
 
 local status = {code = "no_key"}
@@ -131,7 +152,12 @@ local function CreateLogo(parent)
     end)
     return logo
 end
-local function Toast()
+local lastCard
+local function Toast(heading, message, mark, color)
+    if lastCard then
+        lastCard:Destroy()
+    end
+    color = color or colors.Good
     local card = Create("CanvasGroup", gui, {
         Name = "Toast",
         AnchorPoint = Vector2.new(1, 1),
@@ -139,6 +165,7 @@ local function Toast()
         Size = UDim2.fromOffset(370, 108),
         BackgroundColor3 = Color3.fromRGB(14, 25, 62)
     })
+    lastCard = card
     Create("UIScale", card, {Scale = math.clamp(math.min(gui.AbsoluteSize.Y / 700, (gui.AbsoluteSize.X - 32) / 370), 0.8, 1.25)})
     Create("UICorner", card, {CornerRadius = UDim.new(0, 14)})
     for index, cloud in ipairs({{"smoke_main", 0.1, 0.2, 230}, {"fire_main", 0.55, 1, 260}, {"smoke_main", 1, 0.3, 240}}) do
@@ -163,7 +190,7 @@ local function Toast()
             BackgroundTransparency = 0.45
         })
     end
-    for index, text in ipairs({"Welcome, "..player.DisplayName, "Key is valid", "Yuto Hub V3"}) do
+    for index, text in ipairs({heading or "Welcome, "..player.DisplayName, message or "Key is valid", "Yuto Hub V3"}) do
         Create("TextLabel", card, {
             Position = UDim2.fromOffset(122, ({12, 30, 78})[index]),
             Size = UDim2.fromOffset(({236, 236, 110})[index], ({16, 24, 16})[index]),
@@ -185,21 +212,24 @@ local function Toast()
         Rotation = -7,
         Visible = false,
         Font = Enum.Font.PermanentMarker,
-        Text = "ACCEPTED",
-        TextColor3 = colors.Good,
+        Text = mark or "ACCEPTED",
+        TextColor3 = color,
         TextSize = 20
     })
     Create("UICorner", stamp, {CornerRadius = UDim.new(0, 6)})
-    Create("UIStroke", stamp, {Color = colors.Good, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+    Create("UIStroke", stamp, {Color = color, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
     local stampScale = Create("UIScale", stamp, {Scale = 1.9})
     TweenService:Create(card, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Position = UDim2.new(1, -16, 1, -16)}):Play()
     task.wait(0.6)
     stamp.Visible = true
     TweenService:Create(stampScale, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 1}):Play()
-    task.wait(4)
+    task.wait(heading and 2.5 or 4)
     TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(1, 500, 1, -16)}):Play()
     task.wait(0.4)
-    gui:Destroy()
+    card:Destroy()
+    if not heading then
+        gui:Destroy()
+    end
 end
 
 if status.code == "accepted" then
@@ -218,7 +248,7 @@ else
         instance_limit_reached = {"IN USE", "This key is running in another game. Close that game, wait a minute and try again."},
         incompatible_executor = {"EXECUTOR", "This executor doesn't work with Yuto Hub. Update it or use another one."},
         rate_limited = {"TOO FAST", "Too many tries. Wait a minute, then try again."},
-        no_connection = {"OFFLINE", "Can't reach the key server. Wait a bit and try again."}
+        not_loaded = {"NOT LOADED", "Check your internet or VPN, then press Check key."}
     }
 
     local main = Create("Frame", gui, {
@@ -449,7 +479,7 @@ else
         if givenKey and badKey then
             Show(colors.Bad, message[1], "This is the script_key above your script. Fix or remove it there, then run again.")
         else
-            Show(colors.Bad, message[1], message[2])
+            Show(colors.Bad, message[1], result.reason and message[2].."\n"..result.reason or message[2])
         end
     end
 
@@ -473,10 +503,12 @@ else
             local copy = setclipboard or toclipboard
             if copy and pcall(copy, link[2]) then
                 Show(colors.Busy, "COPIED", link[3])
+                task.spawn(Toast, link[1], "Link copied", "COPIED", colors.Busy)
             else
                 Show(colors.Warn, "COPY LINK", "Your executor can't copy. Select this link and copy it:")
                 linkBox.Text = link[2]
                 linkBox.Visible = true
+                task.spawn(Toast, link[1], "Copy it yourself", "NO COPY", colors.Warn)
             end
         end)
     end
@@ -489,15 +521,18 @@ else
         local key = givenKey or string.gsub(keyBox.Text, "[%s\"']", "")
         if key == "" then
             Show(colors.Warn, "NO KEY", "Paste your key in the box first. No key? Press Get key, it's free.")
+            task.spawn(Toast, "Check key", "Paste a key first", "NO KEY", colors.Warn)
             return
         elseif not givenKey and (#key < 12 or #key > 64 or string.find(key, "[^%w_%-]")) then
             Show(colors.Bad, "NOT A KEY", "That doesn't look like a key. Copy only the key, then paste it again.")
+            task.spawn(Toast, "Check key", "NOT A KEY", "FAILED", colors.Bad)
             return
         end
         busy = true
         checkButton.Text = "Wait..."
         checkButton.BackgroundColor3 = colors.Busy
         Show(colors.Busy, "CHECKING", "Checking your key. This takes a few seconds.")
+        task.spawn(Toast, "Check key", "Checking...", "WAIT", colors.Busy)
         local pulse = TweenService:Create(checkButton, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.5})
         pulse:Play()
         local result = CheckOnline(key)
@@ -512,6 +547,7 @@ else
         checkButton.Text = "Check key"
         checkButton.BackgroundColor3 = colors.Warn
         ShowProblem(result)
+        task.spawn(Toast, "Check key", title.Text, "FAILED", colors.Bad)
     end
     gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(FitScreen)
     FitScreen()
