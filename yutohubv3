@@ -1,0 +1,576 @@
+local Good,respon = pcall(function ()
+if getgenv().Config ~= nil or getgenv().YutoHub ~= nil then
+    return
+end
+getgenv().YutoHub = true
+repeat task.wait() until game:IsLoaded()
+local player = game:GetService("Players").LocalPlayer
+local canSave = isfile and readfile and writefile and makefolder
+local givenKey = script_key
+local savedKey
+if canSave then
+    pcall(function()
+        if not isfile("Yutohub/Yutokey.txt") then
+            makefolder("Yutohub")
+            return
+        end
+        savedKey = readfile("Yutohub/Yutokey.txt")
+    end)
+end
+local function CheckOnline(key)
+    local done, ok, result
+    local lastRun = getgenv().FLOW_EXECUTION_ID
+    local function HubStarted()
+        return getgenv().Config ~= nil or (getgenv().FlowAuth ~= nil and getgenv().FLOW_EXECUTION_ID ~= lastRun)
+    end
+    script_key = key
+    task.spawn(function()
+        ok, result = pcall(function()
+            return loadstring(game:HttpGet("https://flowauth.net/v1/loaders/yutohub.lua"))(key)
+        end)
+        done = true
+        if not ok and HubStarted() then
+            warn(result)
+        end
+    end)
+    repeat task.wait() until done or HubStarted()
+    local code = done and not ok and string.match(tostring(result), "FlowAuthError:([%w_]+)")
+    if not code and (ok or HubStarted()) then
+        if canSave then
+            pcall(writefile, "Yutohub/Yutokey.txt", key)
+        end
+        return {code = "accepted"}
+    end
+    script_key = givenKey
+    return {code = code or "no_connection"}
+end
+
+local status = {code = "no_key"}
+if givenKey or savedKey then
+    status = CheckOnline(givenKey or savedKey)
+end
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local ink = Color3.fromRGB(16, 18, 26)
+local panel = Color3.fromRGB(20, 34, 63)
+local line = Color3.fromRGB(53, 80, 127)
+local white = Color3.fromRGB(243, 248, 255)
+local muted = Color3.fromRGB(150, 174, 208)
+local colors = {
+    Sky = Color3.fromRGB(72, 118, 255),
+    Busy = Color3.fromRGB(143, 212, 255),
+    Warn = Color3.fromRGB(255, 212, 70),
+    Bad = Color3.fromRGB(255, 84, 96),
+    Good = Color3.fromRGB(53, 230, 176)
+}
+local hosts = {game:GetService("CoreGui"), player:FindFirstChildOfClass("PlayerGui")}
+if gethui then
+    pcall(function()
+        table.insert(hosts, 1, gethui())
+    end)
+end
+for _, host in pairs(hosts) do
+    pcall(function()
+        local old = host:FindFirstChild("KeyUI")
+        if old then
+            old:Destroy()
+        end
+    end)
+end
+
+local function Create(class, parent, props)
+    local object = Instance.new(class)
+    if object:IsA("GuiObject") then
+        object.BorderSizePixel = 0
+        object.BackgroundColor3 = white
+    end
+    for name, value in pairs(props) do
+        object[name] = value
+    end
+    object.Parent = parent
+    return object
+end
+
+local gui = Create("ScreenGui", nil, {
+    Name = "KeyUI",
+    ResetOnSpawn = false,
+    IgnoreGuiInset = true,
+    DisplayOrder = 999,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+})
+for _, host in ipairs(hosts) do
+    if pcall(function() gui.Parent = host end) and gui.Parent then
+        break
+    end
+end
+local function CreateLogo(parent)
+    local logo = Create("ImageLabel", parent, {
+        Name = "Logo",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1
+    })
+    local letter = Create("TextLabel", logo, {
+        Name = "Letter",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Font = Enum.Font.GothamBlack,
+        Text = "Y",
+        TextColor3 = white,
+        TextScaled = true
+    })
+    task.spawn(pcall, function()
+        if not isfile("Yutohub/KeyLogo.png") then
+            local image = game:HttpGet("https://raw.githubusercontent.com/Binintrozza/GUI-SCRIPT/028336b8288946837b70694ffdd5b7179680cf60/Logo%20for%20Roblox%20decal.png")
+            if string.sub(image, 2, 4) ~= "PNG" then
+                return
+            end
+            writefile("Yutohub/KeyLogo.png", image)
+        end
+        logo.Image = (getcustomasset or getsynasset)("Yutohub/KeyLogo.png")
+        letter.Visible = false
+    end)
+    return logo
+end
+local function Toast()
+    local card = Create("CanvasGroup", gui, {
+        Name = "Toast",
+        AnchorPoint = Vector2.new(1, 1),
+        Position = UDim2.new(1, 500, 1, -16),
+        Size = UDim2.fromOffset(370, 108),
+        BackgroundColor3 = Color3.fromRGB(14, 25, 62)
+    })
+    Create("UIScale", card, {Scale = math.clamp(math.min(gui.AbsoluteSize.Y / 700, (gui.AbsoluteSize.X - 32) / 370), 0.8, 1.25)})
+    Create("UICorner", card, {CornerRadius = UDim.new(0, 14)})
+    for index, cloud in ipairs({{"smoke_main", 0.1, 0.2, 230}, {"fire_main", 0.55, 1, 260}, {"smoke_main", 1, 0.3, 240}}) do
+        local art = Create("ImageLabel", card, {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(cloud[2], cloud[3]),
+            Size = UDim2.fromOffset(cloud[4], cloud[4]),
+            BackgroundTransparency = 1,
+            Image = "rbxasset://textures/particles/"..cloud[1]..".dds",
+            ImageColor3 = colors.Sky,
+            ImageTransparency = 0.25
+        })
+        TweenService:Create(art, TweenInfo.new(6, Enum.EasingStyle.Linear), {Rotation = index == 2 and -50 or 50}):Play()
+    end
+    local badge = CreateLogo(card)
+    badge.Position = UDim2.fromOffset(53, 54)
+    badge.Size = UDim2.fromOffset(76, 76)
+    for index = 0, 6 do
+        Create("Frame", card, {
+            Position = UDim2.fromOffset(106, 7 + index * 14),
+            Size = UDim2.fromOffset(2, 8),
+            BackgroundTransparency = 0.45
+        })
+    end
+    for index, text in ipairs({"Welcome, "..player.DisplayName, "Key is valid", "Yuto Hub V3"}) do
+        Create("TextLabel", card, {
+            Position = UDim2.fromOffset(122, ({12, 30, 78})[index]),
+            Size = UDim2.fromOffset(({236, 236, 110})[index], ({16, 24, 16})[index]),
+            BackgroundTransparency = 1,
+            Font = index == 2 and Enum.Font.GothamBlack or Enum.Font.GothamMedium,
+            Text = text,
+            TextColor3 = white,
+            TextSize = index == 2 and 19 or 13,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            TextXAlignment = Enum.TextXAlignment.Left
+        })
+    end
+    local stamp = Create("TextLabel", card, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromOffset(298, 78),
+        Size = UDim2.fromOffset(112, 28),
+        BackgroundColor3 = ink,
+        BackgroundTransparency = 0.35,
+        Rotation = -7,
+        Visible = false,
+        Font = Enum.Font.PermanentMarker,
+        Text = "ACCEPTED",
+        TextColor3 = colors.Good,
+        TextSize = 20
+    })
+    Create("UICorner", stamp, {CornerRadius = UDim.new(0, 6)})
+    Create("UIStroke", stamp, {Color = colors.Good, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+    local stampScale = Create("UIScale", stamp, {Scale = 1.9})
+    TweenService:Create(card, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Position = UDim2.new(1, -16, 1, -16)}):Play()
+    task.wait(0.6)
+    stamp.Visible = true
+    TweenService:Create(stampScale, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 1}):Play()
+    task.wait(4)
+    TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(1, 500, 1, -16)}):Play()
+    task.wait(0.4)
+    gui:Destroy()
+end
+
+if status.code == "accepted" then
+    task.spawn(pcall, Toast)
+else
+    local width, height = 640, 310
+    local messages = {
+        invalid_key = {"WRONG KEY", "Copy the full key again, or press Get key for a new one."},
+        key_expired = {"EXPIRED", "Your key has ended. Press Get key for a new one."},
+        key_paused = {"PAUSED", "Your key is paused. Ask for help in Discord."},
+        key_revoked = {"REVOKED", "This key was turned off. Press Get key for a new one."},
+        hwid_mismatch = {"WRONG DEVICE", "This key is used on another device. Reset it on the key page, or ask in Discord."},
+        blacklisted = {"BANNED", "This device can't use Yuto Hub. Ask for help in Discord."},
+        no_script_for_game = {"NO SCRIPT", "Yuto Hub doesn't have a script for this game yet."},
+        script_disabled = {"TURNED OFF", "This script is turned off right now. Check Discord for news."},
+        instance_limit_reached = {"IN USE", "This key is running in another game. Close that game, wait a minute and try again."},
+        incompatible_executor = {"EXECUTOR", "This executor doesn't work with Yuto Hub. Update it or use another one."},
+        rate_limited = {"TOO FAST", "Too many tries. Wait a minute, then try again."},
+        no_connection = {"OFFLINE", "Can't reach the key server. Wait a bit and try again."}
+    }
+
+    local main = Create("Frame", gui, {
+        Name = "Main",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Active = true
+    })
+    local scale = Create("UIScale", main, {})
+    local stub = Create("CanvasGroup", main, {
+        Name = "Stub",
+        BackgroundColor3 = Color3.fromRGB(14, 25, 62)
+    })
+    Create("UICorner", stub, {CornerRadius = UDim.new(0, 16)})
+    local clouds = {}
+    for _, cloud in ipairs({
+        {"smoke_main", 0.8, 0.12, 340, 0, 60},
+        {"smoke_main", 0.1, 0.82, 330, 0, -75},
+        {"fire_main", 0.65, 0.35, 400, 0, -90},
+        {"fire_main", 0.3, 0.75, 380, 0.15, 80}
+    }) do
+        local art = Create("ImageLabel", stub, {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(cloud[2], cloud[3]),
+            Size = UDim2.fromOffset(cloud[4], cloud[4]),
+            BackgroundTransparency = 1,
+            Image = "rbxasset://textures/particles/"..cloud[1]..".dds",
+            ImageTransparency = cloud[5]
+        })
+        TweenService:Create(art, TweenInfo.new(cloud[6] < 0 and -cloud[6] or cloud[6], Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = cloud[6] < 0 and -360 or 360}):Play()
+        table.insert(clouds, art)
+    end
+    local random = Random.new()
+    for index = 1, 30 do
+        local size = index <= 5 and random:NextInteger(14, 26) or random:NextInteger(1, 3)
+        local star = Create("ImageLabel", stub, {
+            Position = UDim2.fromScale(random:NextNumber(), random:NextNumber()),
+            Size = UDim2.fromOffset(size, size),
+            BackgroundTransparency = index <= 5 and 1 or 0.1,
+            Image = index <= 5 and "rbxasset://textures/particles/sparkles_main.dds" or ""
+        })
+        Create("UICorner", star, {CornerRadius = UDim.new(1, 0)})
+        TweenService:Create(star, TweenInfo.new(random:NextNumber(0.8, 2.6), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), index <= 5 and {ImageTransparency = 0.8} or {BackgroundTransparency = 0.9}):Play()
+    end
+    local logo = CreateLogo(main)
+    local body = Create("Frame", main, {
+        Name = "Body",
+        Size = UDim2.fromOffset(450, 310),
+        BackgroundColor3 = Color3.fromRGB(10, 18, 36)
+    })
+    Create("UICorner", body, {CornerRadius = UDim.new(0, 16)})
+    local dashes = Create("Frame", main, {BackgroundTransparency = 1})
+    for index = 0, 28 do
+        Create("Frame", dashes, {Name = tostring(index), BackgroundTransparency = 0.45})
+    end
+
+    local texts = {}
+    local function Label(parent, x, y, w, h, text, size, font, color)
+        local label = Create("TextLabel", parent, {
+            Position = UDim2.fromOffset(x, y),
+            Size = UDim2.fromOffset(w, h),
+            BackgroundTransparency = 1,
+            Font = font,
+            Text = text,
+            TextColor3 = color,
+            TextSize = size,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            TextXAlignment = Enum.TextXAlignment.Left
+        })
+        texts[label] = size
+        return label
+    end
+    local brand = Label(main, 0, 0, 190, 24, "YUTO HUB", 21, Enum.Font.GothamBlack, white)
+    local brandLine = Label(main, 0, 0, 190, 16, "V3 pass", 13, Enum.Font.GothamMedium, white)
+    local function FitScreen()
+        local size = gui.AbsoluteSize
+        local tall = size.X < 600 and size.Y > size.X
+        width, height = tall and 450 or 640, tall and 424 or 310
+        main.Size = UDim2.fromOffset(width, height)
+        stub.Size = tall and UDim2.fromOffset(450, 114) or UDim2.fromOffset(190, 310)
+        body.Position = tall and UDim2.fromOffset(0, 114) or UDim2.fromOffset(190, 0)
+        logo.Position = tall and UDim2.fromOffset(82, 57) or UDim2.fromOffset(95, 122)
+        logo.Size = tall and UDim2.fromOffset(92, 92) or UDim2.fromOffset(140, 140)
+        brand.Position = tall and UDim2.fromOffset(148, 34) or UDim2.fromOffset(0, 216)
+        brandLine.Position = tall and UDim2.fromOffset(148, 60) or UDim2.fromOffset(0, 241)
+        brand.TextXAlignment = tall and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center
+        brandLine.TextXAlignment = brand.TextXAlignment
+        for _, dash in ipairs(dashes:GetChildren()) do
+            local along = 22 + tonumber(dash.Name) * 14
+            dash.Position = tall and UDim2.fromOffset(along, 113) or UDim2.fromOffset(189, along)
+            dash.Size = tall and UDim2.fromOffset(8, 2) or UDim2.fromOffset(2, 8)
+            dash.Visible = along < (tall and width or height) - 28
+        end
+        for label, textSize in pairs(texts) do
+            label.TextSize = tall and textSize + 2 or textSize
+        end
+        if size.X > 0 then
+            scale.Scale = math.clamp(math.min(size.X / (width + (tall and 8 or 20)), size.Y / (height + 20)), 0.5, 1.25)
+        end
+    end
+
+    local photo = Create("ImageLabel", body, {
+        Name = "Photo",
+        Position = UDim2.fromOffset(26, 22),
+        Size = UDim2.fromOffset(56, 56),
+        BackgroundColor3 = panel,
+        Image = "rbxthumb://type=AvatarHeadShot&id="..player.UserId.."&w=150&h=150"
+    })
+    Create("UICorner", photo, {CornerRadius = UDim.new(0, 10)})
+    Label(body, 95, 29, 140, 14, "Player", 12, Enum.Font.GothamMedium, muted)
+    Label(body, 95, 46, 140, 24, player.DisplayName, 18, Enum.Font.GothamBold, white)
+    Label(body, 26, 92, 200, 14, "Game", 12, Enum.Font.GothamMedium, muted)
+    local gameName = Label(body, 26, 108, 200, 20, "This game", 15, Enum.Font.GothamBold, white)
+    gameName.Name = "GameName"
+    task.spawn(pcall, function()
+        local info = game:GetService("HttpService"):JSONDecode(game:HttpGet("https://games.roblox.com/v1/games?universeIds="..game.GameId))
+        local name = string.match(string.gsub(info.data[1].name, "%b[]", ""), "^%s*(.-)%s*$")
+        gameName.Text = name ~= "" and name or info.data[1].name
+    end)
+    Label(body, 240, 92, 184, 14, "Key", 12, Enum.Font.GothamMedium, muted)
+    local stateLabel = Label(body, 240, 108, 184, 20, "No key yet", 15, Enum.Font.GothamBold, white)
+    stateLabel.Name = "KeyState"
+
+    local stamp = Create("Frame", body, {
+        Name = "Stamp",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromOffset(326, 54),
+        Size = UDim2.fromOffset(158, 38),
+        BackgroundTransparency = 1,
+        Rotation = -8
+    })
+    Create("UICorner", stamp, {CornerRadius = UDim.new(0, 7)})
+    local stampScale = Create("UIScale", stamp, {})
+    local stampEdge = Create("UIStroke", stamp, {Color = colors.Warn, Thickness = 3})
+    local title = Create("TextLabel", stamp, {
+        Name = "Title",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.new(1, -18, 0, 30),
+        BackgroundTransparency = 1,
+        Font = Enum.Font.PermanentMarker,
+        TextScaled = true
+    })
+    local close = Create("TextButton", body, {
+        Name = "Close",
+        Position = UDim2.fromOffset(410, 4),
+        Size = UDim2.fromOffset(36, 36),
+        BackgroundTransparency = 1,
+        Font = Enum.Font.GothamMedium,
+        Text = "×",
+        TextColor3 = muted,
+        TextSize = 26
+    })
+
+    local keyArea = Create("Frame", body, {
+        Position = UDim2.fromOffset(26, 144),
+        Size = UDim2.fromOffset(398, 50),
+        BackgroundColor3 = panel
+    })
+    Create("UICorner", keyArea, {CornerRadius = UDim.new(0, 10)})
+    local keyEdge = Create("UIStroke", keyArea, {Color = line, Thickness = 1})
+    local keyBox = Create("TextBox", keyArea, {
+        Name = "KeyTextBox",
+        Position = UDim2.fromOffset(14, 0),
+        Size = UDim2.fromOffset(248, 50),
+        BackgroundTransparency = 1,
+        ClearTextOnFocus = false,
+        ClipsDescendants = true,
+        Font = Enum.Font.GothamMedium,
+        PlaceholderText = "Paste your key here",
+        PlaceholderColor3 = muted,
+        Text = "",
+        TextColor3 = white,
+        TextSize = 14,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    local checkButton = Create("TextButton", keyArea, {
+        Name = "CheckKey",
+        Position = UDim2.fromOffset(274, 5),
+        Size = UDim2.fromOffset(119, 40),
+        BackgroundColor3 = colors.Warn,
+        Font = Enum.Font.GothamBold,
+        Text = "Check key",
+        TextColor3 = ink,
+        TextSize = 15
+    })
+    Create("UICorner", checkButton, {CornerRadius = UDim.new(0, 7)})
+    local detail = Label(body, 26, 202, 398, 38, "", 13, Enum.Font.GothamMedium, muted)
+    detail.Name = "Detail"
+    detail.TextTruncate = Enum.TextTruncate.None
+    detail.TextWrapped = true
+    detail.TextYAlignment = Enum.TextYAlignment.Top
+    local linkBox = Create("TextBox", body, {
+        Name = "LinkBox",
+        Position = UDim2.fromOffset(26, 221),
+        Size = UDim2.fromOffset(398, 20),
+        BackgroundColor3 = panel,
+        ClearTextOnFocus = false,
+        ClipsDescendants = true,
+        Font = Enum.Font.Code,
+        Text = "",
+        TextColor3 = white,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Visible = false
+    })
+
+    local function Show(color, heading, text)
+        linkBox.Visible = false
+        title.Text = heading
+        title.TextColor3 = color
+        stampEdge.Color = color
+        detail.Text = text
+        stampScale.Scale = 1.6
+        TweenService:Create(stampScale, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 1}):Play()
+        for index, art in ipairs(clouds) do
+            local tint = color == colors.Warn and colors.Sky or color
+            TweenService:Create(art, TweenInfo.new(0.5), {ImageColor3 = index > 2 and tint:Lerp(white, 0.5) or tint}):Play()
+        end
+        TweenService:Create(keyEdge, TweenInfo.new(0.35), {Color = color == colors.Warn and line or color}):Play()
+    end
+    local function ShowProblem(result)
+        local message = messages[result.code] or {"TRY AGAIN", "Something went wrong ("..result.code.."). Wait a bit and try again."}
+        local badKey = string.find(result.code, "key") or result.code == "hwid_mismatch"
+        stateLabel.Text = result.code == "key_expired" and "Ended" or badKey and "No key yet" or "Not checked"
+        if givenKey and badKey then
+            Show(colors.Bad, message[1], "This is the script_key above your script. Fix or remove it there, then run again.")
+        else
+            Show(colors.Bad, message[1], message[2])
+        end
+    end
+
+    for index, link in ipairs({
+        {"Get key", "https://flowauth.net/reward/6121a654e8b85782bc442a3bbdf8010e", "Key page link copied. Open it in your browser, then paste your key here."},
+        {"Discord", "discord.gg/ETtSYBD5EA", "Discord link copied. Open it in your browser to join Yuto Hub | Community."}
+    }) do
+        local button = Create("TextButton", body, {
+            Name = link[1],
+            Position = UDim2.fromOffset(index == 1 and 26 or 230, 246),
+            Size = UDim2.fromOffset(194, 42),
+            BackgroundColor3 = panel,
+            Font = Enum.Font.GothamBold,
+            Text = link[1],
+            TextColor3 = white,
+            TextSize = 14
+        })
+        Create("UICorner", button, {CornerRadius = UDim.new(0, 10)})
+        Create("UIStroke", button, {Color = line, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+        button.Activated:Connect(function()
+            local copy = setclipboard or toclipboard
+            if copy and pcall(copy, link[2]) then
+                Show(colors.Busy, "COPIED", link[3])
+            else
+                Show(colors.Warn, "COPY LINK", "Your executor can't copy. Select this link and copy it:")
+                linkBox.Text = link[2]
+                linkBox.Visible = true
+            end
+        end)
+    end
+
+    local busy = false
+    local function CheckKey()
+        if busy then
+            return
+        end
+        local key = givenKey or string.gsub(keyBox.Text, "[%s\"']", "")
+        if key == "" then
+            Show(colors.Warn, "NO KEY", "Paste your key in the box first. No key? Press Get key, it's free.")
+            return
+        elseif not givenKey and (#key < 12 or #key > 64 or string.find(key, "[^%w_%-]")) then
+            Show(colors.Bad, "NOT A KEY", "That doesn't look like a key. Copy only the key, then paste it again.")
+            return
+        end
+        busy = true
+        checkButton.Text = "Wait..."
+        checkButton.BackgroundColor3 = colors.Busy
+        Show(colors.Busy, "CHECKING", "Checking your key. This takes a few seconds.")
+        local pulse = TweenService:Create(checkButton, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.5})
+        pulse:Play()
+        local result = CheckOnline(key)
+        pulse:Cancel()
+        checkButton.BackgroundTransparency = 0
+        if result.code == "accepted" then
+            main:Destroy()
+            Toast()
+            return
+        end
+        busy = false
+        checkButton.Text = "Check key"
+        checkButton.BackgroundColor3 = colors.Warn
+        ShowProblem(result)
+    end
+    gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(FitScreen)
+    FitScreen()
+    checkButton.Activated:Connect(CheckKey)
+
+    local restPosition = main.Position
+    main.Position = UDim2.new(0.5, 0, 0.5, 40)
+    TweenService:Create(main, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Position = restPosition}):Play()
+    keyBox.Focused:Connect(function()
+        if UserInputService.TouchEnabled then
+            restPosition = main.Position
+            main.Position = UDim2.new(0.5, 0, 0, (height / 2 - (gui.AbsoluteSize.Y < 500 and 134 or -4)) * scale.Scale)
+        end
+    end)
+    keyBox.FocusLost:Connect(function(enterPressed)
+        if UserInputService.TouchEnabled then
+            main.Position = restPosition
+        end
+        if enterPressed then
+            CheckKey()
+        end
+    end)
+
+    local dragInput, dragStart, dragPosition
+    main.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+            dragStart = input.Position
+            dragPosition = main.Position
+        end
+    end)
+    local dragMoved = UserInputService.InputChanged:Connect(function(input)
+        if dragInput and (input == dragInput or (input.UserInputType == Enum.UserInputType.MouseMovement and dragInput.UserInputType == Enum.UserInputType.MouseButton1)) then
+            local moved = input.Position - dragStart
+            main.Position = dragPosition + UDim2.fromOffset(moved.X, moved.Y)
+        end
+    end)
+    local dragEnded = UserInputService.InputEnded:Connect(function(input)
+        if input == dragInput then
+            dragInput = nil
+        end
+    end)
+    gui.Destroying:Connect(function()
+        dragMoved:Disconnect()
+        dragEnded:Disconnect()
+    end)
+    close.Activated:Connect(function()
+        getgenv().YutoHub = nil
+        gui:Destroy()
+    end)
+
+    if status.code ~= "no_key" then
+        ShowProblem(status)
+    else
+        Show(colors.Warn, "NEEDS KEY", "Paste your key, then press Check key. No key? Press Get key, it's free.")
+    end
+end
+end)
+if not Good then
+    getgenv().YutoHub = nil
+    warn(respon)
+end
