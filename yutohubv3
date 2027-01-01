@@ -73,13 +73,36 @@ end
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ink = Color3.fromRGB(16, 18, 26)
-local panel = Color3.fromRGB(20, 34, 63)
-local line = Color3.fromRGB(53, 80, 127)
+local today = os.date("*t")
+local date = today.month * 100 + today.day
+local season = ({
+    {Name = "Winter", Snow = true, Piece = "❄", Plants = {"🌲", "⛄", "🌲"}, Ground = Color3.fromRGB(104, 130, 190), Stub = Color3.fromRGB(7, 12, 34), Sky = Color3.fromRGB(72, 118, 255), Body = Color3.fromRGB(10, 18, 36), Panel = Color3.fromRGB(20, 34, 63), Line = Color3.fromRGB(53, 80, 127), Muted = Color3.fromRGB(150, 174, 208)},
+    {Name = "Spring", Piece = "🌸", Plants = {"🌳", "🌷", "🌳"}, Ground = Color3.fromRGB(84, 40, 82), Stub = Color3.fromRGB(32, 11, 36), Sky = Color3.fromRGB(255, 128, 178), Body = Color3.fromRGB(28, 14, 28), Panel = Color3.fromRGB(54, 28, 50), Line = Color3.fromRGB(122, 70, 108), Muted = Color3.fromRGB(214, 170, 196)},
+    {Name = "Summer", Top = "🐚", Rising = true, Piece = "○", Plants = {"🌴", "⛺", "🌴"}, Ground = Color3.fromRGB(12, 74, 84), Stub = Color3.fromRGB(4, 25, 44), Sky = Color3.fromRGB(40, 205, 210), Body = Color3.fromRGB(8, 28, 36), Panel = Color3.fromRGB(16, 52, 62), Line = Color3.fromRGB(44, 112, 122), Muted = Color3.fromRGB(150, 204, 208)},
+    {Name = "Autumn", Piece = "🍁", Plants = {"🌾", "🎃", "🌾"}, Ground = Color3.fromRGB(98, 46, 22), Stub = Color3.fromRGB(36, 14, 14), Sky = Color3.fromRGB(255, 132, 48), Body = Color3.fromRGB(30, 18, 12), Panel = Color3.fromRGB(58, 36, 24), Line = Color3.fromRGB(128, 80, 46), Muted = Color3.fromRGB(218, 184, 156)}
+})[math.floor(today.month % 12 / 3) + 1]
+local moonDay = (today.year % 19 * 19 + 24) % 30
+local weekDay = (today.year % 4 * 2 + today.year % 7 * 4 + moonDay * 6 + 5) % 7
+local easter = 22 + moonDay + weekDay - (weekDay == 6 and moonDay > 27 and 7 or 0)
+for _, event in ipairs({
+    {Today = date >= 1231 or date <= 102, Name = "New Year", Piece = "✨", Plants = {"🎆", "🎉", "🎇"}, Ground = Color3.fromRGB(62, 46, 120), Stub = Color3.fromRGB(14, 10, 40), Sky = Color3.fromRGB(150, 90, 255), Body = Color3.fromRGB(16, 12, 34), Panel = Color3.fromRGB(34, 28, 66), Line = Color3.fromRGB(92, 76, 150), Muted = Color3.fromRGB(184, 174, 222)},
+    {Today = date >= 212 and date <= 214, Name = "Valentine", Rising = true, Piece = "❤️", Plants = {"🌹", "💌", "🌹"}, Ground = Color3.fromRGB(120, 30, 62), Stub = Color3.fromRGB(40, 8, 24), Sky = Color3.fromRGB(255, 84, 130), Body = Color3.fromRGB(32, 12, 22), Panel = Color3.fromRGB(62, 26, 42), Line = Color3.fromRGB(136, 62, 92), Muted = Color3.fromRGB(224, 170, 188)},
+    {Today = date >= 315 and date <= 317, Name = "Lucky", Piece = "🍀", Plants = {"🌈", "🧝", "💰"}, Ground = Color3.fromRGB(24, 98, 54), Stub = Color3.fromRGB(6, 30, 20), Sky = Color3.fromRGB(50, 210, 110), Body = Color3.fromRGB(10, 28, 20), Panel = Color3.fromRGB(20, 54, 38), Line = Color3.fromRGB(50, 118, 82), Muted = Color3.fromRGB(156, 208, 178)},
+    {Today = math.abs((today.month - 3) * 31 + today.day - easter) <= 2, Name = "Easter", Piece = "🥚", Plants = {"🐰", "🐣", "🌷"}, Ground = Color3.fromRGB(70, 120, 84), Stub = Color3.fromRGB(26, 18, 52), Sky = Color3.fromRGB(190, 150, 255), Body = Color3.fromRGB(24, 18, 42), Panel = Color3.fromRGB(48, 38, 78), Line = Color3.fromRGB(108, 90, 156), Muted = Color3.fromRGB(200, 186, 226)},
+    {Today = date >= 1025 and date <= 1031, Name = "Halloween", Piece = "🦇", Plants = {"🎃", "👻", "🎃"}, Ground = Color3.fromRGB(52, 24, 66), Stub = Color3.fromRGB(24, 8, 38), Sky = Color3.fromRGB(255, 120, 20), Body = Color3.fromRGB(22, 12, 28), Panel = Color3.fromRGB(48, 28, 56), Line = Color3.fromRGB(116, 66, 110), Muted = Color3.fromRGB(212, 176, 204)},
+    {Today = date >= 1220 and date <= 1226, Name = "Christmas", Snow = true, Piece = "❄", Plants = {"🎄", "🎅", "🎁"}, Ground = Color3.fromRGB(150, 166, 200), Stub = Color3.fromRGB(44, 8, 16), Sky = Color3.fromRGB(230, 60, 60), Body = Color3.fromRGB(14, 30, 24), Panel = Color3.fromRGB(26, 56, 44), Line = Color3.fromRGB(62, 116, 90), Muted = Color3.fromRGB(170, 210, 190)}
+}) do
+    if event.Today then
+        season = event
+    end
+end
+local panel = season.Panel
+local line = season.Line
 local white = Color3.fromRGB(243, 248, 255)
-local muted = Color3.fromRGB(150, 174, 208)
+local muted = season.Muted
 local colors = {
-    Sky = Color3.fromRGB(72, 118, 255),
-    Busy = Color3.fromRGB(143, 212, 255),
+    Sky = season.Sky,
+    Busy = season.Sky:Lerp(white, 0.45),
     Warn = Color3.fromRGB(255, 212, 70),
     Bad = Color3.fromRGB(255, 84, 96),
     Good = Color3.fromRGB(53, 230, 176)
@@ -152,6 +175,83 @@ local function CreateLogo(parent)
     end)
     return logo
 end
+local random = Random.new()
+local function CreateSky(parent, stars)
+    local glow = Create("Frame", parent, {
+        Name = "Glow",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = colors.Sky
+    })
+    Create("UIGradient", glow, {Rotation = 90, Transparency = NumberSequence.new(1, 0.68)})
+    for layer = 1, 2 do
+        local drift = Create("Frame", parent, {
+            Name = "Stars",
+            Size = UDim2.fromScale(2, 1),
+            BackgroundTransparency = 1
+        })
+        for index = 1, stars / 2 do
+            local bright = layer == 2 and index % 8 == 0
+            local size = bright and random:NextInteger(12, 20) or random:NextInteger(layer, layer + 1)
+            local x, y, fade = random:NextNumber(0, 0.5), random:NextNumber(), random:NextNumber(0, 0.5)
+            local twinkle = TweenInfo.new(random:NextNumber(0.8, 2.6), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+            for copy = 0, 1 do
+                local star = Create("ImageLabel", drift, {
+                    Name = "Star",
+                    Position = UDim2.fromScale(x + copy / 2, y),
+                    Size = UDim2.fromOffset(size, size),
+                    BackgroundTransparency = bright and 1 or fade,
+                    Image = bright and "rbxasset://textures/particles/sparkles_main.dds" or ""
+                })
+                if not bright then
+                    Create("UICorner", star, {CornerRadius = UDim.new(1, 0)})
+                end
+                if bright or index % 3 == 0 then
+                    TweenService:Create(star, twinkle, bright and {ImageTransparency = 0.8} or {BackgroundTransparency = 0.9}):Play()
+                end
+            end
+        end
+        TweenService:Create(drift, TweenInfo.new(layer == 1 and 26 or 14, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Position = UDim2.fromScale(-1, 0)}):Play()
+    end
+    return glow
+end
+local function CreatePieces(parent, count, small, big, fade)
+    for index = 1, count do
+        local size = random:NextInteger(small, big)
+        local x = random:NextNumber()
+        local piece = Create("TextLabel", parent, {
+            Name = "Piece",
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(x, 0, season.Rising and 1 or 0, season.Rising and 24 or -24),
+            Size = UDim2.fromOffset(size + 6, size + 6),
+            BackgroundTransparency = 1,
+            Font = Enum.Font.GothamMedium,
+            Text = season.Piece,
+            TextColor3 = white,
+            TextSize = size,
+            TextTransparency = random:NextNumber(fade, fade + 0.35)
+        })
+        TweenService:Create(piece, TweenInfo.new(random:NextNumber(5, 9), Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1, false, index * 0.4), {
+            Position = UDim2.new(x + random:NextNumber(-0.18, 0.18), 0, season.Rising and 0 or 1, season.Rising and -24 or 24),
+            Rotation = random:NextInteger(-200, 200)
+        }):Play()
+    end
+end
+local function CreatePlant(parent, text, position, size)
+    local plant = Create("TextLabel", parent, {
+        Name = "Plant",
+        AnchorPoint = Vector2.new(0.5, 1),
+        Position = position,
+        Size = UDim2.fromOffset(size + 6, size + 2),
+        BackgroundTransparency = 1,
+        Font = Enum.Font.GothamMedium,
+        Rotation = -4,
+        Text = text,
+        TextColor3 = white,
+        TextSize = size,
+        TextYAlignment = Enum.TextYAlignment.Bottom
+    })
+    TweenService:Create(plant, TweenInfo.new(random:NextNumber(1.8, 2.6), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Rotation = 4}):Play()
+end
 local lastCard
 local function Toast(heading, message, mark, color)
     if lastCard then
@@ -163,23 +263,12 @@ local function Toast(heading, message, mark, color)
         AnchorPoint = Vector2.new(1, 1),
         Position = UDim2.new(1, 500, 1, -16),
         Size = UDim2.fromOffset(370, 108),
-        BackgroundColor3 = Color3.fromRGB(14, 25, 62)
+        BackgroundColor3 = season.Stub
     })
     lastCard = card
     Create("UIScale", card, {Scale = math.clamp(math.min(gui.AbsoluteSize.Y / 700, (gui.AbsoluteSize.X - 32) / 370), 0.8, 1.25)})
     Create("UICorner", card, {CornerRadius = UDim.new(0, 14)})
-    for index, cloud in ipairs({{"smoke_main", 0.1, 0.2, 230}, {"fire_main", 0.55, 1, 260}, {"smoke_main", 1, 0.3, 240}}) do
-        local art = Create("ImageLabel", card, {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(cloud[2], cloud[3]),
-            Size = UDim2.fromOffset(cloud[4], cloud[4]),
-            BackgroundTransparency = 1,
-            Image = "rbxasset://textures/particles/"..cloud[1]..".dds",
-            ImageColor3 = colors.Sky,
-            ImageTransparency = 0.25
-        })
-        TweenService:Create(art, TweenInfo.new(6, Enum.EasingStyle.Linear), {Rotation = index == 2 and -50 or 50}):Play()
-    end
+    CreateSky(card, 45)
     local badge = CreateLogo(card)
     badge.Position = UDim2.fromOffset(53, 54)
     badge.Size = UDim2.fromOffset(76, 76)
@@ -261,44 +350,47 @@ else
     local scale = Create("UIScale", main, {})
     local stub = Create("CanvasGroup", main, {
         Name = "Stub",
-        BackgroundColor3 = Color3.fromRGB(14, 25, 62)
+        BackgroundColor3 = season.Stub
     })
     Create("UICorner", stub, {CornerRadius = UDim.new(0, 16)})
-    local clouds = {}
-    for _, cloud in ipairs({
-        {"smoke_main", 0.8, 0.12, 340, 0, 60},
-        {"smoke_main", 0.1, 0.82, 330, 0, -75},
-        {"fire_main", 0.65, 0.35, 400, 0, -90},
-        {"fire_main", 0.3, 0.75, 380, 0.15, 80}
-    }) do
-        local art = Create("ImageLabel", stub, {
+    local glow = CreateSky(stub, 90)
+    local meteor = Create("Frame", stub, {
+        Name = "Meteor",
+        Position = UDim2.fromOffset(-60, 0),
+        Size = UDim2.fromOffset(54, 2),
+        Rotation = 32
+    })
+    Create("UIGradient", meteor, {Transparency = NumberSequence.new(1, 0)})
+    TweenService:Create(meteor, TweenInfo.new(0.9, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1, false, 4), {Position = UDim2.fromOffset(380, 275)}):Play()
+    for index = 1, 2 do
+        local moon = Create("Frame", stub, {
+            Name = "Moon",
             AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(cloud[2], cloud[3]),
-            Size = UDim2.fromOffset(cloud[4], cloud[4]),
-            BackgroundTransparency = 1,
-            Image = "rbxasset://textures/particles/"..cloud[1]..".dds",
-            ImageTransparency = cloud[5]
+            Position = UDim2.new(1, index == 1 and -32 or -39, 0, index == 1 and 31 or 27),
+            Size = UDim2.fromOffset(28, 28),
+            BackgroundColor3 = index == 1 and season.Sky:Lerp(white, 0.85) or season.Stub:Lerp(season.Sky, 0.03)
         })
-        TweenService:Create(art, TweenInfo.new(cloud[6] < 0 and -cloud[6] or cloud[6], Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = cloud[6] < 0 and -360 or 360}):Play()
-        table.insert(clouds, art)
+        Create("UICorner", moon, {CornerRadius = UDim.new(1, 0)})
     end
-    local random = Random.new()
-    for index = 1, 30 do
-        local size = index <= 5 and random:NextInteger(14, 26) or random:NextInteger(1, 3)
-        local star = Create("ImageLabel", stub, {
-            Position = UDim2.fromScale(random:NextNumber(), random:NextNumber()),
-            Size = UDim2.fromOffset(size, size),
-            BackgroundTransparency = index <= 5 and 1 or 0.1,
-            Image = index <= 5 and "rbxasset://textures/particles/sparkles_main.dds" or ""
+    for index, hill in ipairs({{0.3, 34}, {0.8, 42}, {0.06, 26, season.Plants[1]}, {0.52, 16, season.Plants[2]}, {0.95, 28, season.Plants[3]}}) do
+        local ground = Create("Frame", stub, {
+            Name = "Hill",
+            AnchorPoint = Vector2.new(0.5, 0),
+            Position = UDim2.new(hill[1], 0, 1, -hill[2]),
+            Size = UDim2.fromOffset(260, 260),
+            BackgroundColor3 = index > 2 and season.Ground or season.Ground:Lerp(season.Stub, 0.5)
         })
-        Create("UICorner", star, {CornerRadius = UDim.new(1, 0)})
-        TweenService:Create(star, TweenInfo.new(random:NextNumber(0.8, 2.6), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), index <= 5 and {ImageTransparency = 0.8} or {BackgroundTransparency = 0.9}):Play()
+        Create("UICorner", ground, {CornerRadius = UDim.new(1, 0)})
+        if hill[3] then
+            CreatePlant(stub, hill[3], UDim2.new(hill[1], index == 3 and 8 or index == 5 and -8 or 0, 1, 4 - hill[2]), index == 4 and 21 or 24)
+        end
     end
+    CreatePieces(stub, 12, 11, 21, 0.1)
     local logo = CreateLogo(main)
     local body = Create("Frame", main, {
         Name = "Body",
         Size = UDim2.fromOffset(450, 310),
-        BackgroundColor3 = Color3.fromRGB(10, 18, 36)
+        BackgroundColor3 = season.Body
     })
     Create("UICorner", body, {CornerRadius = UDim.new(0, 16)})
     local dashes = Create("Frame", main, {BackgroundTransparency = 1})
@@ -323,7 +415,7 @@ else
         return label
     end
     local brand = Label(main, 0, 0, 190, 24, "YUTO HUB", 21, Enum.Font.GothamBlack, white)
-    local brandLine = Label(main, 0, 0, 190, 16, "V3 pass", 13, Enum.Font.GothamMedium, white)
+    local brandLine = Label(main, 0, 0, 190, 16, "V3 "..season.Name.." pass", 13, Enum.Font.GothamMedium, white)
     local function FitScreen()
         local size = gui.AbsoluteSize
         local tall = size.X < 600 and size.Y > size.X
@@ -411,6 +503,43 @@ else
     })
     Create("UICorner", keyArea, {CornerRadius = UDim.new(0, 10)})
     local keyEdge = Create("UIStroke", keyArea, {Color = line, Thickness = 1})
+    local keySky = Create("Frame", keyArea, {
+        Name = "KeySky",
+        Size = UDim2.fromOffset(268, 50),
+        BackgroundTransparency = 1,
+        ClipsDescendants = true
+    })
+    CreatePieces(keySky, 9, 9, 14, 0.4)
+    if season.Snow then
+        for index = 0, 14 do
+            local cap = Create("Frame", keyArea, {
+                Name = "Cap",
+                AnchorPoint = Vector2.new(0, 1),
+                Position = UDim2.fromOffset(index == 0 and 5 or index * 25 - 14, 3),
+                Size = UDim2.fromOffset(index == 0 and 388 or random:NextInteger(34, 50), index == 0 and 5 or random:NextInteger(6, 11)),
+                BackgroundColor3 = season.Ground:Lerp(white, 0.25)
+            })
+            Create("UICorner", cap, {CornerRadius = UDim.new(1, 0)})
+        end
+    else
+        for index = 1, 9 do
+            Create("TextLabel", keyArea, {
+                Name = "Cap",
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.fromOffset(index * 31 - 14 + random:NextInteger(-8, 8), -3),
+                Size = UDim2.fromOffset(20, 20),
+                BackgroundTransparency = 1,
+                Font = Enum.Font.GothamMedium,
+                Rotation = random:NextInteger(-50, 50),
+                Text = season.Top or season.Piece,
+                TextColor3 = white,
+                TextSize = random:NextInteger(10, 14)
+            })
+        end
+    end
+    for index, text in ipairs(season.Plants) do
+        CreatePlant(keyArea, text, UDim2.fromOffset(284 + index * 27, season.Snow and -2 or 3), 17)
+    end
     local keyBox = Create("TextBox", keyArea, {
         Name = "KeyTextBox",
         Position = UDim2.fromOffset(14, 0),
@@ -466,10 +595,7 @@ else
         detail.Text = text
         stampScale.Scale = 1.6
         TweenService:Create(stampScale, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 1}):Play()
-        for index, art in ipairs(clouds) do
-            local tint = color == colors.Warn and colors.Sky or color
-            TweenService:Create(art, TweenInfo.new(0.5), {ImageColor3 = index > 2 and tint:Lerp(white, 0.5) or tint}):Play()
-        end
+        TweenService:Create(glow, TweenInfo.new(0.5), {BackgroundColor3 = (color == colors.Warn or color == colors.Busy) and colors.Sky or color}):Play()
         TweenService:Create(keyEdge, TweenInfo.new(0.35), {Color = color == colors.Warn and line or color}):Play()
     end
     local function ShowProblem(result)
